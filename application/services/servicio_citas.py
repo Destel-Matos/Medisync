@@ -39,6 +39,23 @@ class ServicioCitas:
     def obtener_todas_las_citas(self) -> List[Dict[str, Any]]:
         return self.reserva_port.listar_citas()
 
+    def obtener_cita(self, cita_id: int) -> Optional[Dict[str, Any]]:
+        return self.reserva_port.obtener_cita(cita_id)
+
+    def actualizar_cita(self, cita_id: int, medico_id: int, fecha: str, hora: str) -> Dict[str, Any]:
+        if hora not in HORARIOS_BASE:
+            raise ValueError("El horario seleccionado no pertenece a la jornada médica.")
+        cita = self.reserva_port.actualizar_cita(cita_id, medico_id, fecha, hora)
+        if not cita:
+            raise LookupError("No se encontró una cita activa para actualizar.")
+        return cita
+
+    def cancelar_cita(self, cita_id: int) -> Dict[str, Any]:
+        cita = self.reserva_port.cancelar_cita(cita_id)
+        if not cita:
+            raise LookupError("No se encontró una cita activa para cancelar.")
+        return cita
+
     def obtener_expediente(self, paciente_nombre: str, rol: str) -> Dict[str, Any]:
         if rol not in ("MEDICO", "ADMIN"):
             raise PermissionError("Acceso denegado (RF-02/RF-03): Solo personal médico autorizado puede consultar expedientes clínicos.")
