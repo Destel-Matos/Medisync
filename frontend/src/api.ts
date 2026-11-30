@@ -1,6 +1,6 @@
 export type Doctor = {id:number;nombre:string;especialidad:string}
 export type Appointment = {id:number;paciente_nombre:string;paciente_email:string;medico_id:number;medico_nombre:string;especialidad:string;fecha:string;hora:string;estado:string}
-export type User = {id:number;nombre:string;email:string;rol:'PACIENTE'|'MEDICO'|'ADMIN'}
+export type User = {id:number;nombre:string;email:string;rol:'PACIENTE'|'MEDICO'|'ADMIN';activo?:number;creado_en?:string}
 export type AdminDoctor = Doctor & {email:string|null;usuario_id:number|null;activo:number}
 export type Patient = {id:number;nombre:string;email:string;activo:number;creado_en:string;total_citas:number;ultima_cita:string|null}
 export type RecordItem = {id:number;paciente_nombre:string;paciente_email:string|null;tipo_sangre:string;alergias:string;antecedentes:string;ultima_consulta:string}
