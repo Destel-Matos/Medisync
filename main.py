@@ -233,9 +233,12 @@ def admin_toggle_user(user_id: int, activo: bool = Query(...), admin: dict = Dep
     if user_id == admin["id"] and not activo:
         raise HTTPException(status_code=409, detail="No puedes desactivar tu propia cuenta.")
     with db() as conn:
-        cur = conn.execute("UPDATE usuarios SET activo=? WHERE id=?", (int(activo), user_id))
-        if not cur.rowcount:
+        user = conn.execute("SELECT rol FROM usuarios WHERE id=?", (user_id,)).fetchone()
+        if not user:
             raise HTTPException(status_code=404, detail="No se encontró el usuario.")
+        conn.execute("UPDATE usuarios SET activo=? WHERE id=?", (int(activo), user_id))
+        if user["rol"] == "MEDICO":
+            conn.execute("UPDATE medicos SET activo=? WHERE usuario_id=?", (int(activo), user_id))
         conn.commit()
     return {"id": user_id, "activo": activo}
 
