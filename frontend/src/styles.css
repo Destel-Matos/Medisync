@@ -9,3 +9,19 @@
 .brand-logo{display:block;width:100%;max-width:190px;height:auto;object-fit:contain;border-radius:8px;background:#03192b}
 .auth-brand{display:flex;align-items:center;max-width:330px}.auth-brand img{display:block;width:100%;height:auto;object-fit:contain;border-radius:10px}
 .auth-mobile-brand{display:flex;align-items:center;justify-content:center;margin-bottom:22px}.auth-mobile-brand img{display:block;width:min(220px,80%);height:auto;object-fit:contain;border-radius:8px;background:#03192b}
+
+/* Administrative workspaces */
+.admin-workspace{padding:22px}
+.admin-form{border:1px solid var(--line);background:#fbfdff;border-radius:10px;padding:17px;margin:12px 0 18px}
+.admin-form h4{display:flex;align-items:center;gap:8px;margin:0 0 10px}
+.admin-form h4 svg{width:16px;color:#3477c7}
+.admin-form .primary{margin-top:15px}
+.admin-form textarea.control{height:auto;min-height:60px;padding:9px;resize:vertical}
+.admin-workspace .filters{margin-top:14px}
+.admin-workspace .table-wrap{margin-top:10px}
+.admin-workspace td{white-space:normal;max-width:250px;line-height:1.45}
+.admin-workspace td small{overflow-wrap:anywhere}
+.admin-workspace .subheading{margin:22px 0 8px}
+.admin-workspace .secondary{white-space:nowrap}
+.admin-workspace .status.cancelled{background:#fff0f0;color:#b44d58}
+@media(max-width:720px){.admin-workspace{padding:14px}.admin-form{padding:12px}.admin-workspace .two{grid-template-columns:1fr}}
