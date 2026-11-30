@@ -44,3 +44,7 @@ class ConfiguracionUpdate(BaseModel):
         if fin <= inicio:
             raise ValueError("La hora de cierre debe ser posterior a la hora de apertura.")
         return self
+
+class MedicoAccountCreate(BaseModel):
+    email: EmailStr
+    password: str = Field(min_length=12, max_length=128)
