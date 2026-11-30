@@ -1,12 +1,13 @@
 import {useState} from 'react'
+import type {FormEvent,ReactNode} from 'react'
 import {HeartPulse,LockKeyhole,Mail,UserRound,ArrowRight} from 'lucide-react'
 import {api,type AuthResponse} from './api'
 
-export default function AuthGate({children}:{children:React.ReactNode}){
+export default function AuthGate({children}:{children:ReactNode}){
  const [mode,setMode]=useState<'login'|'register'>('login')
  const [nombre,setNombre]=useState(''),[email,setEmail]=useState(''),[password,setPassword]=useState(''),[confirm,setConfirm]=useState('')
  const [error,setError]=useState(''),[busy,setBusy]=useState(false)
- const submit=async(e:React.FormEvent)=>{
+ const submit=async(e:FormEvent)=>{
   e.preventDefault();setError('')
   if(mode==='register'&&password!==confirm){setError('Las contraseñas no coinciden.');return}
   setBusy(true)
