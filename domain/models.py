@@ -45,3 +45,26 @@ class ExpedienteClinico(BaseModel):
     alergias: str
     antecedentes: str
     ultima_consulta: str
+
+class ActualizarCitaRequest(BaseModel):
+    medico_id: int
+    fecha: str
+    hora: str
+
+    @field_validator("fecha")
+    @classmethod
+    def validar_fecha_actualizacion(cls, value: str) -> str:
+        try:
+            datetime.strptime(value, "%Y-%m-%d")
+        except ValueError as exc:
+            raise ValueError("La fecha debe tener el formato YYYY-MM-DD.") from exc
+        return value
+
+    @field_validator("hora")
+    @classmethod
+    def validar_hora_actualizacion(cls, value: str) -> str:
+        try:
+            datetime.strptime(value, "%H:%M")
+        except ValueError as exc:
+            raise ValueError("La hora debe tener el formato HH:MM.") from exc
+        return value
