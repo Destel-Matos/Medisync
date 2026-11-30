@@ -80,7 +80,7 @@ class ServicioCitas:
     def obtener_expediente(self, paciente_nombre: str, rol: str) -> Dict[str, Any]:
         if rol not in ("MEDICO", "ADMIN"):
             raise PermissionError("Acceso denegado (RF-02/RF-03): Solo personal médico autorizado puede consultar expedientes clínicos.")
-        
+
         expediente = self.reserva_port.consultar_expediente(paciente_nombre)
         if not expediente:
             raise LookupError(f"No se encontró expediente clínico para '{paciente_nombre}'.")
