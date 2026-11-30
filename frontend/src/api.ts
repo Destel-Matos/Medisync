@@ -16,5 +16,7 @@ export const api={
  doctors:(specialty='')=>request<Doctor[]>('/api/medicos'+(specialty?'?especialidad='+encodeURIComponent(specialty):'')),
  availability:(doctorId:number,date:string)=>request<{medico_id:number;fecha:string;horarios_disponibles:string[]}>('/api/citas/disponibilidad?medico_id='+doctorId+'&fecha='+date),
  appointments:()=>request<Appointment[]>('/api/citas'),
- book:(data:{paciente_nombre:string;paciente_email:string;medico_id:number;fecha:string;hora:string})=>request<Appointment&{notificacion_enviada:boolean}>('/api/citas/reservar',{method:'POST',body:JSON.stringify(data)})
+ book:(data:{paciente_nombre:string;paciente_email:string;medico_id:number;fecha:string;hora:string})=>request<Appointment&{notificacion_enviada:boolean}>('/api/citas/reservar',{method:'POST',body:JSON.stringify(data)}),
+ updateAppointment:(id:number,data:{medico_id:number;fecha:string;hora:string})=>request<Appointment>('/api/citas/'+id,{method:'PUT',body:JSON.stringify(data)}),
+ cancelAppointment:(id:number)=>request<Appointment>('/api/citas/'+id,{method:'DELETE'})
 }
