@@ -1,6 +1,6 @@
 import {useEffect,useState} from 'react'
 import {api,type AdminDoctor,type Patient,type RecordItem,type Settings,type User} from './api'
-import {Plus,RefreshCw,Search,ShieldCheck,UserRound,FileText,Settings as SettingsIcon,Power,Save} from 'lucide-react'
+import {Plus,RefreshCw,Search,FileText,Settings as SettingsIcon,Power,Save} from 'lucide-react'
 
 type Props={page:'Médicos'|'Pacientes'|'Expedientes'|'Configuración'}
 export default function AdminWorkspace({page}:Props){
