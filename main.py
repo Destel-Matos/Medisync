@@ -10,7 +10,7 @@ from application.services.servicio_citas import ServicioCitas
 from infrastructure.adapters.reserva_adapter import SQLiteReservaAdapter
 from infrastructure.auth import authenticate, create_staff_user, get_current_user, init_auth_db, register_patient, require_roles
 from infrastructure.auth_models import RegisterRequest, LoginRequest, StaffUserRequest
-from infrastructure.admin_models import MedicoCreate, MedicoUpdate, ExpedienteUpsert, ConfiguracionUpdate
+from infrastructure.admin_models import MedicoCreate, MedicoUpdate, MedicoAccountCreate, ExpedienteUpsert, ConfiguracionUpdate
 
 app = FastAPI(title="MediSync API", version="0.4.0")
 BASE_DIR = Path(__file__).resolve().parent
@@ -102,6 +102,26 @@ def admin_add_medico(datos: MedicoCreate, admin: dict = Depends(require_roles("A
             conn.execute("DELETE FROM usuarios WHERE id=?", (user["id"],))
             conn.commit()
         raise
+
+@app.post("/api/admin/medicos/{medico_id}/cuenta", status_code=status.HTTP_201_CREATED)
+def admin_link_medico_account(medico_id: int, datos: MedicoAccountCreate, admin: dict = Depends(require_roles("ADMIN"))):
+    with db() as conn:
+        doctor = conn.execute("SELECT nombre,usuario_id FROM medicos WHERE id=?", (medico_id,)).fetchone()
+    if not doctor:
+        raise HTTPException(status_code=404, detail="No se encontró el perfil médico.")
+    if doctor["usuario_id"]:
+        raise HTTPException(status_code=409, detail="Este médico ya tiene una cuenta vinculada.")
+    user = create_staff_user(doctor["nombre"], datos.email, datos.password, "MEDICO")
+    try:
+        with db() as conn:
+            conn.execute("UPDATE medicos SET usuario_id=? WHERE id=?", (user["id"], medico_id))
+            conn.commit()
+    except Exception:
+        with db() as conn:
+            conn.execute("DELETE FROM usuarios WHERE id=?", (user["id"],))
+            conn.commit()
+        raise
+    return {"id":medico_id,"nombre":doctor["nombre"],"email":user["email"],"usuario_id":user["id"],"activo":1}
 
 @app.put("/api/admin/medicos/{medico_id}")
 def admin_update_medico(medico_id: int, datos: MedicoUpdate, admin: dict = Depends(require_roles("ADMIN"))):
