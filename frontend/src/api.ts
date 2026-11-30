@@ -26,6 +26,8 @@ export const api={
  adminDoctors:()=>request<AdminDoctor[]>('/api/admin/medicos'),
  createDoctor:(data:{nombre:string;email:string;password:string;especialidad:string})=>request<AdminDoctor>('/api/admin/medicos',{method:'POST',body:JSON.stringify(data)}),
  setDoctorActive:(id:number,activo:boolean)=>request<{id:number;activo:boolean}>('/api/admin/medicos/'+id+'/estado?activo='+activo,{method:'PATCH'}),
+ doctorPatients:()=>request<Patient[]>('/api/medico/pacientes'),
+ doctorRecords:()=>request<RecordItem[]>('/api/medico/expedientes'),
  adminPatients:()=>request<Patient[]>('/api/admin/pacientes'),
  adminUsers:()=>request<User[]>('/api/admin/usuarios'),
  setUserActive:(id:number,activo:boolean)=>request<{id:number;activo:boolean}>('/api/admin/usuarios/'+id+'/estado?activo='+activo,{method:'PATCH'}),
