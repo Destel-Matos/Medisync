@@ -137,6 +137,30 @@ def admin_list_patients(admin: dict = Depends(require_roles("ADMIN"))):
             WHERE u.rol='PACIENTE' GROUP BY u.id ORDER BY u.nombre""").fetchall()
         return [dict(r) for r in rows]
 
+
+@app.get("/api/medico/pacientes")
+def doctor_patients(user: dict = Depends(require_roles("MEDICO"))):
+    with db() as conn:
+        doctor = conn.execute("SELECT id FROM medicos WHERE usuario_id=? AND activo=1", (user["id"],)).fetchone()
+        if not doctor:
+            raise HTTPException(status_code=403, detail="Tu cuenta no está vinculada a un perfil médico activo.")
+        rows = conn.execute("""SELECT c.paciente_nombre AS nombre,c.paciente_email AS email,
+            COUNT(c.id) AS total_citas,MAX(c.fecha) AS ultima_cita
+            FROM citas c WHERE c.medico_id=? GROUP BY LOWER(c.paciente_email)
+            ORDER BY c.paciente_nombre""", (doctor["id"],)).fetchall()
+        return [dict(r) for r in rows]
+
+@app.get("/api/medico/expedientes")
+def doctor_records(user: dict = Depends(require_roles("MEDICO"))):
+    with db() as conn:
+        doctor = conn.execute("SELECT id FROM medicos WHERE usuario_id=? AND activo=1", (user["id"],)).fetchone()
+        if not doctor:
+            raise HTTPException(status_code=403, detail="Tu cuenta no está vinculada a un perfil médico activo.")
+        rows = conn.execute("""SELECT DISTINCT e.* FROM expedientes e
+            JOIN citas c ON LOWER(c.paciente_email)=LOWER(e.paciente_email)
+            WHERE c.medico_id=? ORDER BY e.paciente_nombre""", (doctor["id"],)).fetchall()
+        return [dict(r) for r in rows]
+
 @app.get("/api/admin/expedientes")
 def admin_list_records(admin: dict = Depends(require_roles("ADMIN"))):
     with db() as conn:
