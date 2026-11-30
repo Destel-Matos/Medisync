@@ -71,9 +71,9 @@ class SQLiteReservaAdapter(ReservaPort):
     def listar_medicos(self, especialidad: Optional[str] = None) -> List[Dict[str, Any]]:
         with self._conectar() as conn:
             if especialidad:
-                rows = conn.execute("SELECT * FROM medicos WHERE especialidad = ?", (especialidad,)).fetchall()
+                rows = conn.execute("SELECT * FROM medicos WHERE activo = 1 AND especialidad = ?", (especialidad,)).fetchall()
             else:
-                rows = conn.execute("SELECT * FROM medicos").fetchall()
+                rows = conn.execute("SELECT * FROM medicos WHERE activo = 1").fetchall()
             return [dict(r) for r in rows]
 
     def obtener_horarios_ocupados(self, medico_id: int, fecha: str) -> List[str]:
