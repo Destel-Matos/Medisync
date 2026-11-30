@@ -19,7 +19,9 @@ class SQLiteReservaAdapter(ReservaPort):
                 CREATE TABLE IF NOT EXISTS medicos (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
                     nombre TEXT NOT NULL,
-                    especialidad TEXT NOT NULL
+                    especialidad TEXT NOT NULL,
+                    usuario_id INTEGER,
+                    activo INTEGER NOT NULL DEFAULT 1
                 );
 
                 CREATE TABLE IF NOT EXISTS citas (
