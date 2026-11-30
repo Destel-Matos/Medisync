@@ -65,7 +65,7 @@ npm run build
 
 ## Alcance y seguridad
 
-La interfaz inicial conecta el resumen, directorio de médicos y flujo de reserva con la API existente. El selector de perfil es una simulación visual, no autenticación real. Los módulos de administración, directorio de pacientes y gestión de expedientes aún requieren endpoints y pantallas completos. Las notificaciones son simuladas mediante consola y no envían correos. No utilizar datos clínicos reales ni presentar el sistema como listo para uso sanitario hasta implementar autenticación robusta, autorización por recurso, auditoría y controles de privacidad.
+La aplicación incluye autenticación por roles, reserva/edición/cancelación de citas, directorio de médicos, gestión administrativa de médicos y cuentas, consulta de pacientes, gestión de expedientes y configuración general del centro. Las cuentas médicas creadas desde el panel quedan vinculadas a su perfil profesional. Las notificaciones siguen siendo simuladas por consola; no se envían correos. La configuración general se persiste, pero los parámetros de jornada aún no gobiernan el motor de disponibilidad. Los expedientes iniciales son datos demostrativos y deben sustituirse por información autorizada antes de cualquier piloto.
 
 ## Autenticación y roles
 
@@ -73,7 +73,7 @@ La interfaz inicial conecta el resumen, directorio de médicos y flujo de reserv
 - Los endpoints de citas y expedientes requieren sesión autenticada y validan el rol en el backend.
 - Las contraseñas se almacenan con hash scrypt y sal aleatoria; nunca se guardan en texto plano.
 - Los tokens de acceso expiran en 8 horas. El frontend mantiene la sesión en `sessionStorage`.
-- Los usuarios `MEDICO` y `ADMIN` solo pueden ser creados por un administrador autenticado mediante `POST /api/admin/users`.
+- Las cuentas médicas deben crearse desde el módulo **Médicos** para vincularlas a su perfil y agenda.\n- El administrador puede crear/desactivar médicos, consultar pacientes, administrar usuarios, registrar/actualizar expedientes y editar los datos generales del centro.\n- Los médicos solo consultan pacientes y expedientes asociados a citas de su propia agenda mediante endpoints de alcance restringido.
 
 ### Crear el primer administrador
 
@@ -95,4 +95,4 @@ Configura también `MEDISYNC_SECRET_KEY` con un secreto aleatorio largo antes de
 - `GET /api/auth/me`: usuario de la sesión.
 - `POST /api/admin/users`: creación de usuarios médico/administrador (solo ADMIN).
 
-La recuperación de contraseña por correo no está activada: requiere configurar un proveedor de correo transaccional.
+La recuperación de contraseña por correo no está activada: requiere configurar un proveedor de correo transaccional. Antes de un despliegue real también se requiere gestión de secretos, HTTPS, limitación de intentos, auditoría de accesos clínicos, copias de seguridad verificadas, política de retención y revisión de cumplimiento normativo.
