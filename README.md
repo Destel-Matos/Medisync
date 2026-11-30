@@ -65,7 +65,7 @@ npm run build
 
 ## Alcance y seguridad
 
-La aplicación incluye autenticación por roles, reserva/edición/cancelación de citas, directorio de médicos, gestión administrativa de médicos y cuentas, consulta de pacientes, gestión de expedientes y configuración general del centro. Las cuentas médicas creadas desde el panel quedan vinculadas a su perfil profesional. Las notificaciones siguen siendo simuladas por consola; no se envían correos. La configuración general se persiste, pero los parámetros de jornada aún no gobiernan el motor de disponibilidad. Los expedientes iniciales son datos demostrativos y deben sustituirse por información autorizada antes de cualquier piloto.
+La aplicación incluye autenticación por roles, reserva/edición/cancelación de citas, directorio de médicos, gestión administrativa de médicos y cuentas, consulta de pacientes, gestión de expedientes y configuración general del centro. Las cuentas médicas creadas desde el panel quedan vinculadas a su perfil profesional. Las notificaciones siguen siendo simuladas por consola; no se envían correos. La configuración general se persiste y los parámetros de hora de apertura, cierre y duración de cita gobiernan los horarios disponibles y la validación de reservas. Los expedientes iniciales son datos demostrativos y deben sustituirse por información autorizada antes de cualquier piloto.
 
 ## Autenticación y roles
 
