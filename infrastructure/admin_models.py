@@ -1,4 +1,5 @@
-from pydantic import BaseModel, EmailStr, Field
+from datetime import datetime
+from pydantic import BaseModel, EmailStr, Field, field_validator, model_validator
 
 class MedicoCreate(BaseModel):
     nombre: str = Field(min_length=3, max_length=120)
@@ -24,5 +25,22 @@ class ConfiguracionUpdate(BaseModel):
     email_contacto: EmailStr
     direccion: str = Field(default="", max_length=250)
     duracion_cita_minutos: int = Field(default=30, ge=10, le=120)
-    hora_inicio: str = Field(default="08:00", pattern=r"^([01]\\d|2[0-3]):[0-5]\\d$")
-    hora_fin: str = Field(default="17:00", pattern=r"^([01]\\d|2[0-3]):[0-5]\\d$")
+    hora_inicio: str = Field(default="08:00", min_length=5, max_length=5)
+    hora_fin: str = Field(default="17:00", min_length=5, max_length=5)
+
+    @field_validator("hora_inicio", "hora_fin")
+    @classmethod
+    def validar_hora(cls, value: str) -> str:
+        try:
+            datetime.strptime(value, "%H:%M")
+        except ValueError as exc:
+            raise ValueError("La hora debe tener el formato HH:MM de 24 horas.") from exc
+        return value
+
+    @model_validator(mode="after")
+    def validar_jornada(self):
+        inicio = datetime.strptime(self.hora_inicio, "%H:%M")
+        fin = datetime.strptime(self.hora_fin, "%H:%M")
+        if fin <= inicio:
+            raise ValueError("La hora de cierre debe ser posterior a la hora de apertura.")
+        return self
