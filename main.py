@@ -106,11 +106,13 @@ def admin_add_medico(datos: MedicoCreate, admin: dict = Depends(require_roles("A
 @app.post("/api/admin/medicos/{medico_id}/cuenta", status_code=status.HTTP_201_CREATED)
 def admin_link_medico_account(medico_id: int, datos: MedicoAccountCreate, admin: dict = Depends(require_roles("ADMIN"))):
     with db() as conn:
-        doctor = conn.execute("SELECT nombre,usuario_id FROM medicos WHERE id=?", (medico_id,)).fetchone()
+        doctor = conn.execute("SELECT nombre,usuario_id,activo FROM medicos WHERE id=?", (medico_id,)).fetchone()
     if not doctor:
         raise HTTPException(status_code=404, detail="No se encontró el perfil médico.")
     if doctor["usuario_id"]:
         raise HTTPException(status_code=409, detail="Este médico ya tiene una cuenta vinculada.")
+    if not doctor["activo"]:
+        raise HTTPException(status_code=409, detail="Activa el perfil médico antes de crear su acceso.")
     user = create_staff_user(doctor["nombre"], datos.email, datos.password, "MEDICO")
     try:
         with db() as conn:
