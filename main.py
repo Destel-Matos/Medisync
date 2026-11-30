@@ -3,7 +3,7 @@ from typing import Optional
 from fastapi import Depends, FastAPI, HTTPException, Query, status
 from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
-from domain.models import ReservaRequest
+from domain.models import ReservaRequest, ActualizarCitaRequest
 from application.services.servicio_citas import ServicioCitas
 from infrastructure.adapters.reserva_adapter import SQLiteReservaAdapter
 from infrastructure.auth import authenticate, create_staff_user, get_current_user, init_auth_db, register_patient, require_roles
@@ -63,6 +63,36 @@ def get_citas(user: dict = Depends(get_current_user)):
     if user["rol"]=="MEDICO":
         return [c for c in citas if c["medico_nombre"].lower()==user["nombre"].lower()]
     return citas
+
+@app.put("/api/citas/{cita_id}")
+def put_cita(cita_id: int, datos: ActualizarCitaRequest, user: dict = Depends(get_current_user)):
+    cita = servicio.obtener_cita(cita_id)
+    if not cita:
+        raise HTTPException(status_code=404, detail="No se encontró la cita.")
+    if user["rol"] != "ADMIN" and (user["rol"] != "PACIENTE" or cita["paciente_email"].lower() != user["email"].lower()):
+        raise HTTPException(status_code=403, detail="No tienes permiso para modificar esta cita.")
+    if cita["estado"] != "CONFIRMADA":
+        raise HTTPException(status_code=409, detail="Solo se pueden modificar citas confirmadas.")
+    if not any(m["id"] == datos.medico_id for m in servicio.obtener_medicos()):
+        raise HTTPException(status_code=404, detail="No se encontró el médico seleccionado.")
+    try:
+        return servicio.actualizar_cita(cita_id, datos.medico_id, datos.fecha, datos.hora)
+    except ValueError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+@app.delete("/api/citas/{cita_id}")
+def delete_cita(cita_id: int, user: dict = Depends(get_current_user)):
+    cita = servicio.obtener_cita(cita_id)
+    if not cita:
+        raise HTTPException(status_code=404, detail="No se encontró la cita.")
+    if user["rol"] != "ADMIN" and (user["rol"] != "PACIENTE" or cita["paciente_email"].lower() != user["email"].lower()):
+        raise HTTPException(status_code=403, detail="No tienes permiso para cancelar esta cita.")
+    try:
+        return servicio.cancelar_cita(cita_id)
+    except LookupError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
 
 @app.get("/api/expedientes/{paciente_nombre}")
 def get_expediente(paciente_nombre: str, user: dict = Depends(require_roles("MEDICO","ADMIN"))):
