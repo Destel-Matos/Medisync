@@ -276,10 +276,13 @@ def get_expediente(paciente_nombre: str, user: dict = Depends(require_roles("MED
     if user["rol"] == "MEDICO":
         with db() as conn:
             doctor = conn.execute("SELECT id FROM medicos WHERE usuario_id=? AND activo=1", (user["id"],)).fetchone()
-            allowed = conn.execute("""SELECT 1 FROM citas WHERE medico_id=? AND LOWER(paciente_nombre) LIKE LOWER(?) LIMIT 1""",
-                                   (doctor["id"] if doctor else -1, f"%{paciente_nombre.strip()}%")).fetchone()
-        if not allowed:
-            raise HTTPException(status_code=403, detail="Solo puedes consultar expedientes de pacientes atendidos por ti.")
+            row = conn.execute("""SELECT DISTINCT e.* FROM expedientes e
+                JOIN citas c ON LOWER(c.paciente_email)=LOWER(e.paciente_email)
+                WHERE c.medico_id=? AND LOWER(e.paciente_nombre)=LOWER(?) LIMIT 1""",
+                (doctor["id"] if doctor else -1, paciente_nombre.strip())).fetchone()
+        if not row:
+            raise HTTPException(status_code=404, detail="No existe un expediente asociado a un paciente de tu agenda.")
+        return dict(row)
     try:
         return servicio.obtener_expediente(paciente_nombre, user["rol"])
     except PermissionError as exc:
