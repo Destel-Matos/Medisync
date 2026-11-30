@@ -19,5 +19,17 @@ class ReservaPort(ABC):
         pass
 
     @abstractmethod
+    def obtener_cita(self, cita_id: int) -> Optional[Dict[str, Any]]:
+        pass
+
+    @abstractmethod
+    def actualizar_cita(self, cita_id: int, medico_id: int, fecha: str, hora: str) -> Optional[Dict[str, Any]]:
+        pass
+
+    @abstractmethod
+    def cancelar_cita(self, cita_id: int) -> Optional[Dict[str, Any]]:
+        pass
+
+    @abstractmethod
     def consultar_expediente(self, paciente_nombre: str) -> Optional[Dict[str, Any]]:
         pass
