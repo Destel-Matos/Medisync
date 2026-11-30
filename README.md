@@ -66,3 +66,33 @@ npm run build
 ## Alcance y seguridad
 
 La interfaz inicial conecta el resumen, directorio de médicos y flujo de reserva con la API existente. El selector de perfil es una simulación visual, no autenticación real. Los módulos de administración, directorio de pacientes y gestión de expedientes aún requieren endpoints y pantallas completos. Las notificaciones son simuladas mediante consola y no envían correos. No utilizar datos clínicos reales ni presentar el sistema como listo para uso sanitario hasta implementar autenticación robusta, autorización por recurso, auditoría y controles de privacidad.
+
+## Autenticación y roles
+
+- El registro público crea exclusivamente cuentas de **PACIENTE**.
+- Los endpoints de citas y expedientes requieren sesión autenticada y validan el rol en el backend.
+- Las contraseñas se almacenan con hash scrypt y sal aleatoria; nunca se guardan en texto plano.
+- Los tokens de acceso expiran en 8 horas. El frontend mantiene la sesión en `sessionStorage`.
+- Los usuarios `MEDICO` y `ADMIN` solo pueden ser creados por un administrador autenticado mediante `POST /api/admin/users`.
+
+### Crear el primer administrador
+
+En el entorno del proyecto, define variables de entorno y ejecuta el comando una sola vez:
+
+```sh
+export MEDISYNC_ADMIN_NAME="Administrador"
+export MEDISYNC_ADMIN_EMAIL="admin@tu-dominio.com"
+export MEDISYNC_ADMIN_PASSWORD="UnaClaveLargaYUnica"
+python -m infrastructure.create_admin
+```
+
+Configura también `MEDISYNC_SECRET_KEY` con un secreto aleatorio largo antes de desplegar. El valor de desarrollo incluido en el código no debe utilizarse en producción. No publiques las contraseñas ni el secreto en Git.
+
+### Endpoints de autenticación
+
+- `POST /api/auth/register`: registro de paciente.
+- `POST /api/auth/login`: inicio de sesión.
+- `GET /api/auth/me`: usuario de la sesión.
+- `POST /api/admin/users`: creación de usuarios médico/administrador (solo ADMIN).
+
+La recuperación de contraseña por correo no está activada: requiere configurar un proveedor de correo transaccional.
