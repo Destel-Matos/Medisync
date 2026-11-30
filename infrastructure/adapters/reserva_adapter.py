@@ -165,3 +165,12 @@ class SQLiteReservaAdapter(ReservaPort):
                 (f"%{paciente_nombre.strip()}%",)
             ).fetchone()
             return dict(row) if row else None
+    def obtener_configuracion_agenda(self) -> Dict[str, Any]:
+        with self._conectar() as conn:
+            try:
+                rows = conn.execute(
+                    "SELECT clave, valor FROM configuracion WHERE clave IN ('hora_inicio','hora_fin','duracion_cita_minutos')"
+                ).fetchall()
+            except sqlite3.OperationalError:
+                return {"hora_inicio": "08:00", "hora_fin": "17:00", "duracion_cita_minutos": "60"}
+            return {row["clave"]: row["valor"] for row in rows}
