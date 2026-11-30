@@ -23,7 +23,7 @@ jobs:
         run: python -m compileall -q application domain infrastructure main.py
       - name: Install frontend dependencies
         working-directory: frontend
-        run: npm ci
+        run: npm install
       - name: Build frontend
         working-directory: frontend
         run: npm run build
