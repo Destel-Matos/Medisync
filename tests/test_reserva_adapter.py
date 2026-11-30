@@ -6,41 +6,50 @@ import main
 
 @pytest.fixture(autouse=True)
 def setup_test_db(tmp_path):
-    db_file = tmp_path / "test_medisync.db"
+    db_file = tmp_path / "test_medisync_v2.db"
     test_adapter = SQLiteReservaAdapter(str(db_file))
     main.adapter = test_adapter
     main.servicio = ServicioCitas(test_adapter)
 
 client = TestClient(main.app)
 
-def test_flujo_reserva_y_prevencion_duplicados():
-    # 1. Consultar disponibilidad inicial
-    resp_disp = client.get("/api/citas/disponibilidad?medico_id=1&fecha=2026-11-20")
-    assert resp_disp.status_code == 200
-    assert "09:00" in resp_disp.json()["horarios_disponibles"]
+def obtener_token(email: str, password: str = "1234") -> str:
+    res = client.post("/api/auth/login", json={"email": email, "password": password})
+    assert res.status_code == 200
+    return res.json()["access_token"]
 
-    # 2. Reservar cita (debe responder 201 Created según TSK-04)
-    payload = {
-        "paciente_nombre": "Carlos Prueba",
-        "paciente_email": "carlos@test.com",
-        "medico_id": 1,
-        "fecha": "2026-11-20",
-        "hora": "09:00"
-    }
-    resp_reserva = client.post("/api/citas/reservar", json=payload)
-    assert resp_reserva.status_code == 201
-    assert resp_reserva.json()["notificacion_enviada"] is True
+def test_autenticacion_y_flujo_completo_citas():
+    token_paciente = obtener_token("paciente@medisync.com")
+    headers = {"Authorization": f"Bearer {token_paciente}"}
 
-    # 3. Intentar doble reserva en el mismo horario (debe rechazar con 409 Conflict)
-    resp_duplicada = client.post("/api/citas/reservar", json=payload)
-    assert resp_duplicada.status_code == 409
+    # Reservar cita -> 201 Created
+    payload = {"medico_id": 1, "fecha": "2026-11-25", "hora": "10:30"}
+    resp = client.post("/api/citas/reservar", json=payload, headers=headers)
+    assert resp.status_code == 201
+    cita_id = resp.json()["id"]
 
-def test_control_acceso_expediente_por_rol():
-    # Paciente no puede ver expediente (403 Forbidden)
-    resp_paciente = client.get("/api/expedientes/Juan Pérez", headers={"X-Rol": "PACIENTE"})
-    assert resp_paciente.status_code == 403
+    # Doble reserva en mismo horario -> 409 Conflict
+    resp_dup = client.post("/api/citas/reservar", json=payload, headers=headers)
+    assert resp_dup.status_code == 409
 
-    # Médico sí puede ver expediente (200 OK)
-    resp_medico = client.get("/api/expedientes/Juan Pérez", headers={"X-Rol": "MEDICO"})
-    assert resp_medico.status_code == 200
-    assert resp_medico.json()["tipo_sangre"] == "O+"
+    # Cancelar cita -> libera cupo
+    resp_cancel = client.patch(f"/api/citas/{cita_id}/cancelar", headers=headers)
+    assert resp_cancel.status_code == 200
+    assert resp_cancel.json()["estado"] == "CANCELADA"
+
+    # Ahora el horario vuelve a estar disponible
+    disp = client.get("/api/citas/disponibilidad?medico_id=1&fecha=2026-11-25")
+    assert "10:30" in disp.json()["horarios_disponibles"]
+
+def test_seguridad_jwt_y_control_roles_expediente():
+    token_paciente = obtener_token("paciente@medisync.com")
+    token_medico = obtener_token("medico@medisync.com")
+
+    # Paciente intenta leer expediente -> 403 Forbidden
+    r_pac = client.get("/api/expedientes/Juan Pérez", headers={"Authorization": f"Bearer {token_paciente}"})
+    assert r_pac.status_code == 403
+
+    # Médico lee expediente -> 200 OK
+    r_med = client.get("/api/expedientes/Juan Pérez", headers={"Authorization": f"Bearer {token_medico}"})
+    assert r_med.status_code == 200
+    assert r_med.json()["tipo_sangre"] == "O+"
