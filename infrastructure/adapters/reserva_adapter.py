@@ -118,6 +118,44 @@ class SQLiteReservaAdapter(ReservaPort):
             ).fetchall()
             return [dict(r) for r in rows]
 
+    def obtener_cita(self, cita_id: int) -> Optional[Dict[str, Any]]:
+        with self._conectar() as conn:
+            row = conn.execute(
+                """SELECT c.id, c.paciente_nombre, c.paciente_email, c.medico_id,
+                          m.nombre AS medico_nombre, m.especialidad, c.fecha, c.hora, c.estado
+                   FROM citas c JOIN medicos m ON c.medico_id = m.id
+                   WHERE c.id = ?""",
+                (cita_id,)
+            ).fetchone()
+            return dict(row) if row else None
+
+    def actualizar_cita(self, cita_id: int, medico_id: int, fecha: str, hora: str) -> Optional[Dict[str, Any]]:
+        with self._conectar() as conn:
+            try:
+                cursor = conn.execute(
+                    """UPDATE citas SET medico_id = ?, fecha = ?, hora = ?
+                       WHERE id = ? AND estado = 'CONFIRMADA'""",
+                    (medico_id, fecha, hora, cita_id)
+                )
+                if cursor.rowcount == 0:
+                    return None
+                conn.commit()
+                return self.obtener_cita(cita_id)
+            except sqlite3.IntegrityError as exc:
+                raise ValueError("Ese horario acaba de ser ocupado. Selecciona otro.") from exc
+
+    def cancelar_cita(self, cita_id: int) -> Optional[Dict[str, Any]]:
+        with self._conectar() as conn:
+            cursor = conn.execute(
+                """UPDATE citas SET estado = 'CANCELADA'
+                   WHERE id = ? AND estado = 'CONFIRMADA'""",
+                (cita_id,)
+            )
+            if cursor.rowcount == 0:
+                return None
+            conn.commit()
+            return self.obtener_cita(cita_id)
+
     def consultar_expediente(self, paciente_nombre: str) -> Optional[Dict[str, Any]]:
         with self._conectar() as conn:
             row = conn.execute(
