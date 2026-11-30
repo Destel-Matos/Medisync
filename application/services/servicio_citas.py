@@ -1,36 +1,22 @@
 from typing import List, Dict, Any, Optional
-from datetime import datetime, timedelta
 from application.ports.reserva_port import ReservaPort
+from application.services.generador_horarios import GeneradorHorarios
 from domain.models import ReservaRequest
 
-HORARIOS_BASE = ["08:00", "09:00", "10:30", "11:30", "14:00", "15:30", "16:30"]
-
 class ServicioCitas:
-    def __init__(self, reserva_port: ReservaPort):
+    def __init__(
+        self,
+        reserva_port: ReservaPort,
+        generador_horarios: Optional[GeneradorHorarios] = None,
+    ):
         self.reserva_port = reserva_port
+        self.generador_horarios = generador_horarios or GeneradorHorarios()
 
     def obtener_medicos(self, especialidad: Optional[str] = None) -> List[Dict[str, Any]]:
         return self.reserva_port.listar_medicos(especialidad)
 
     def _horarios_configurados(self) -> List[str]:
-        obtener_config = getattr(self.reserva_port, 'obtener_configuracion_agenda', None)
-        if not obtener_config:
-            return HORARIOS_BASE
-        config = obtener_config()
-        try:
-            inicio = datetime.strptime(config.get('hora_inicio', '08:00'), '%H:%M')
-            fin = datetime.strptime(config.get('hora_fin', '17:00'), '%H:%M')
-            duracion = int(config.get('duracion_cita_minutos', 60))
-        except (TypeError, ValueError):
-            return HORARIOS_BASE
-        if duracion < 10 or fin <= inicio:
-            return HORARIOS_BASE
-        horarios = []
-        actual = inicio
-        while actual + timedelta(minutes=duracion) <= fin:
-            horarios.append(actual.strftime('%H:%M'))
-            actual += timedelta(minutes=duracion)
-        return horarios or HORARIOS_BASE
+        return self.generador_horarios.obtener_horarios(self.reserva_port)
 
     def consultar_disponibilidad(self, medico_id: int, fecha: str) -> List[str]:
         ocupados = self.reserva_port.obtener_horarios_ocupados(medico_id, fecha)

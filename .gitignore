@@ -1,5 +1,9 @@
+.venv/
 venv/
 __pycache__/
-*.pyc
+*.py[cod]
 .pytest_cache/
 medisync.db
+.env*.tsbuildinfo
+reset_patient_password.py
+*.tsbuildinfo
