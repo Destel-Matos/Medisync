@@ -3,136 +3,355 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>MediSync - Gestión de Citas Médicas</title>
+  <title>MediSync — Plataforma Clínica</title>
   <style>
-    :root { --primary: #0f62fe; --bg: #f4f7fb; --card: #ffffff; --text: #161616; --border: #dde1e6; }
-    body { font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); margin: 0; padding: 20px; }
-    .container { max-width: 960px; margin: auto; }
-    header { display: flex; justify-content: space-between; align-items: center; background: var(--primary); color: white; padding: 16px 24px; border-radius: 10px; margin-bottom: 20px; }
-    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
-    @media (max-width: 768px) { .grid { grid-template-columns: 1fr; } }
-    .card { background: var(--card); padding: 20px; border-radius: 10px; border: 1px solid var(--border); box-shadow: 0 2px 6px rgba(0,0,0,0.04); }
-    h2 { margin-top: 0; font-size: 1.15rem; color: var(--primary); }
-    label { display: block; font-weight: 600; margin: 12px 0 4px; font-size: 0.9rem; }
-    input, select { width: 100%; padding: 9px; border: 1px solid var(--border); border-radius: 6px; box-sizing: border-box; }
+    :root {
+      --primary: #0f62fe; --primary-dark: #0043ce; --bg: #f2f4f8;
+      --card: #ffffff; --text: #161616; --muted: #525252; --border: #dde1e6;
+      --success: #198038; --danger: #da1e28;
+    }
+    * { box-sizing: border-box; }
+    body { font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); margin: 0; }
+    
+    .auth-wrapper { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; }
+    .auth-card { background: var(--card); width: 100%; max-width: 430px; padding: 32px; border-radius: 12px; box-shadow: 0 8px 24px rgba(0,0,0,0.08); }
+    .brand { font-size: 1.5rem; font-weight: 800; color: var(--primary); margin-bottom: 4px; }
+    .demo-box { background: #edf5ff; border: 1px solid #a6c8ff; border-radius: 8px; padding: 12px; font-size: 0.83rem; margin-top: 16px; }
+    .demo-btn { background: white; border: 1px solid var(--primary); color: var(--primary); padding: 4px 8px; border-radius: 4px; cursor: pointer; font-size: 0.78rem; margin: 4px 4px 0 0; }
+    .demo-btn:hover { background: var(--primary); color: white; }
+
+    .navbar { background: #161616; color: white; padding: 14px 28px; display: flex; justify-content: space-between; align-items: center; }
+    .nav-tabs { background: white; border-bottom: 1px solid var(--border); padding: 0 28px; display: flex; gap: 8px; }
+    .tab-btn { padding: 14px 18px; border: none; background: none; font-weight: 600; color: var(--muted); cursor: pointer; border-bottom: 3px solid transparent; }
+    .tab-btn.active { color: var(--primary); border-bottom-color: var(--primary); }
+    .container { max-width: 1080px; margin: 24px auto; padding: 0 20px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    @media (max-width: 768px) { .grid-2 { grid-template-columns: 1fr; } }
+
+    .card { background: var(--card); padding: 22px; border-radius: 10px; border: 1px solid var(--border); box-shadow: 0 2px 6px rgba(0,0,0,0.03); margin-bottom: 20px; }
+    h2 { margin-top: 0; font-size: 1.15rem; color: #161616; }
+    label { display: block; font-weight: 600; margin: 12px 0 4px; font-size: 0.88rem; }
+    input, select, textarea { width: 100%; padding: 10px; border: 1px solid var(--border); border-radius: 6px; font-family: inherit; }
+    .btn { padding: 10px 16px; border: none; border-radius: 6px; font-weight: 600; cursor: pointer; }
+    .btn-primary { background: var(--primary); color: white; width: 100%; margin-top: 14px; }
+    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-success { background: var(--success); color: white; width: 100%; margin-top: 14px; }
+    .btn-success:disabled { background: #a8a8a8; cursor: not-allowed; }
+    .btn-danger { background: var(--danger); color: white; padding: 5px 10px; font-size: 0.8rem; }
+
     .slots { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
     .slot-btn { padding: 8px 14px; border: 1px solid var(--primary); background: white; color: var(--primary); border-radius: 6px; cursor: pointer; font-weight: 600; }
     .slot-btn.active, .slot-btn:hover { background: var(--primary); color: white; }
-    .btn-submit { width: 100%; margin-top: 16px; padding: 12px; background: #198038; color: white; border: none; border-radius: 6px; font-size: 1rem; font-weight: bold; cursor: pointer; }
-    .btn-submit:disabled { background: #a8a8a8; cursor: not-allowed; }
-    .summary { background: #edf5ff; padding: 12px; border-radius: 6px; margin-top: 14px; font-size: 0.9rem; border-left: 4px solid var(--primary); }
+
+    .badge { padding: 3px 8px; border-radius: 12px; font-size: 0.75rem; font-weight: 700; }
+    .badge-ok { background: #defbe6; color: #0e6027; }
+    .badge-cancel { background: #fff1f1; color: #a2191f; }
+    .badge-role { background: var(--primary); color: white; padding: 4px 10px; border-radius: 6px; font-size: 0.8rem; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    th, td { text-align: left; padding: 10px; border-bottom: 1px solid var(--border); }
     .alert { padding: 12px; border-radius: 6px; margin-top: 12px; font-size: 0.9rem; }
     .alert-ok { background: #defbe6; color: #0e6027; }
     .alert-err { background: #fff1f1; color: #a2191f; }
-    table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 0.88rem; }
-    th, td { text-align: left; padding: 8px; border-bottom: 1px solid var(--border); }
+    .summary { background: #edf5ff; padding: 12px; border-radius: 6px; margin-top: 14px; font-size: 0.9rem; border-left: 4px solid var(--primary); }
+    .notif-item { padding: 10px; border-bottom: 1px solid var(--border); font-size: 0.88rem; }
+    .hidden { display: none !important; }
   </style>
 </head>
 <body>
-<div class="container">
-  <header>
+
+<div id="authScreen" class="auth-wrapper">
+  <div class="auth-card">
+    <div class="brand">MediSync</div>
+    <p style="color:var(--muted); margin-top:0; font-size:0.9rem;">Sistema Digital de Gestión de Citas Médicas</p>
+
+    <div style="display:flex; gap:8px; margin-bottom:16px;">
+      <button id="tabLogin" class="btn" style="flex:1; background:#edf5ff; color:var(--primary);" onclick="switchAuthMode('login')">Iniciar Sesión</button>
+      <button id="tabReg" class="btn" style="flex:1; background:#f4f4f4; color:#525252;" onclick="switchAuthMode('reg')">Registrarse</button>
+    </div>
+
+    <div id="regNombreGroup" class="hidden">
+      <label>Nombre Completo</label>
+      <input type="text" id="authNombre" placeholder="Ej. Isabel García" />
+    </div>
+
+    <label>Correo Electrónico</label>
+    <input type="email" id="authEmail" placeholder="correo@medisync.com" />
+
+    <label>Contraseña</label>
+    <input type="password" id="authPass" placeholder="••••" />
+
+    <button class="btn btn-primary" onclick="submitAuth()" id="authSubmitBtn">Ingresar al Sistema</button>
+    <div id="authMsg"></div>
+
+    <div class="demo-box">
+      <strong>Acceso rápido de demostración (Clave: 1234):</strong><br>
+      <button class="demo-btn" onclick="fillDemo('paciente@medisync.com')">Paciente (Juan Pérez)</button>
+      <button class="demo-btn" onclick="fillDemo('medico@medisync.com')">Médico (Dra. Ana Reyes)</button>
+      <button class="demo-btn" onclick="fillDemo('admin@medisync.com')">Administrador</button>
+    </div>
+  </div>
+</div>
+
+<div id="appScreen" class="hidden">
+  <div class="navbar">
     <div>
-      <strong>MediSync</strong> — Sistema de Gestión de Citas Médicas
+      <strong style="font-size:1.15rem;">MediSync</strong>
+      <span style="color:#a8a8a8; margin-left:10px; font-size:0.9rem;" id="navUserName"></span>
     </div>
-    <div>
-      <label style="display:inline; color:white; margin-right:6px;">Rol activo:</label>
-      <select id="rolSelect" style="width:auto; padding:4px 8px;">
-        <option value="PACIENTE">Paciente</option>
-        <option value="MEDICO">Médico</option>
-        <option value="ADMIN">Administrador</option>
-      </select>
+    <div style="display:flex; align-items:center; gap:12px;">
+      <span class="badge-role" id="navUserRole"></span>
+      <button class="btn" style="background:#393939; color:white; padding:6px 12px;" onclick="logout()">Cerrar Sesión</button>
     </div>
-  </header>
+  </div>
 
-  <div class="grid">
-    <!-- Módulo Agendamiento (HU-01 / TSK-05) -->
-    <div class="card">
-      <h2>1. Agendar Cita Médica (RF-01)</h2>
-      <label>Nombre del Paciente</label>
-      <input type="text" id="pacienteNombre" placeholder="Ej. Juan Pérez" />
+  <div class="nav-tabs" id="navTabs"></div>
 
-      <label>Correo Electrónico (Notificaciones RF-04)</label>
-      <input type="email" id="pacienteEmail" placeholder="paciente@correo.com" />
+  <div class="container">
+    <div id="viewAgendar" class="hidden">
+      <div class="grid-2">
+        <div class="card">
+          <h2>Nueva Reserva de Cita (HU-01)</h2>
+          <label>Especialidad</label>
+          <select id="espSelect" onchange="cargarMedicos()">
+            <option value="">-- Todas las especialidades --</option>
+          </select>
 
-      <label>Especialidad</label>
-      <select id="especialidadSelect">
-        <option value="">-- Todas las especialidades --</option>
-        <option value="Cardiología">Cardiología</option>
-        <option value="Pediatría">Pediatría</option>
-        <option value="Medicina General">Medicina General</option>
-        <option value="Dermatología">Dermatología</option>
-      </select>
+          <label>Médico Especialista</label>
+          <select id="medSelect" onchange="cargarDisponibilidad()"></select>
 
-      <label>Médico</label>
-      <select id="medicoSelect"></select>
+          <label>Fecha de Consulta</label>
+          <input type="date" id="fechaInput" onchange="cargarDisponibilidad()" />
 
-      <label>Fecha</label>
-      <input type="date" id="fechaInput" />
+          <label>Horarios Disponibles (Tiempo Real)</label>
+          <div id="slotsContainer" class="slots"></div>
 
-      <label>Horarios Disponibles (Tiempo real)</label>
-      <div id="slotsContainer" class="slots">Selecciona médico y fecha...</div>
-
-      <div id="resumenBox" class="summary" style="display:none;"></div>
-      <button id="btnConfirmar" class="btn-submit" disabled>Confirmar Reserva</button>
-      <div id="mensajeReserva"></div>
-    </div>
-
-    <!-- Módulo Expediente Clínico y Agenda (RF-02 / RF-03) -->
-    <div style="display:flex; flex-direction:column; gap:20px;">
-      <div class="card">
-        <h2>2. Expediente Clínico Digital (RF-03)</h2>
-        <p style="font-size:0.85rem; color:#525252; margin-top:0;">
-          Prueba buscar <strong>Juan Pérez</strong> o <strong>María Rodríguez</strong> cambiando el rol arriba.
-        </p>
-        <div style="display:flex; gap:8px;">
-          <input type="text" id="buscarPaciente" placeholder="Nombre del paciente..." />
-          <button onclick="consultarExpediente()" style="padding:8px 14px; background:var(--primary); color:white; border:none; border-radius:6px; cursor:pointer;">Buscar</button>
+          <div id="resumenBox" class="summary hidden"></div>
+          <button id="btnConfirmar" class="btn btn-success" disabled onclick="confirmarReserva()">Confirmar Reserva</button>
+          <div id="reservaMsg"></div>
         </div>
-        <div id="resultadoExpediente"></div>
-      </div>
 
+        <div class="card">
+          <h2>Bandeja de Notificaciones (RF-04)</h2>
+          <p style="font-size:0.85rem; color:var(--muted);">Confirmaciones y recordatorios enviados a tu correo:</p>
+          <div id="listaNotificaciones"></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="viewCitas" class="hidden">
       <div class="card">
-        <h2>3. Citas Registradas</h2>
+        <h2 id="tituloTablaCitas">Gestión de Citas</h2>
         <table>
           <thead>
-            <tr><th>ID</th><th>Paciente</th><th>Médico</th><th>Fecha/Hora</th></tr>
+            <tr>
+              <th>ID</th><th>Paciente</th><th>Médico</th><th>Especialidad</th><th>Fecha y Hora</th><th>Estado</th><th>Acción</th>
+            </tr>
           </thead>
-          <tbody id="tablaCitas"></tbody>
+          <tbody id="tablaCitasBody"></tbody>
         </table>
+      </div>
+    </div>
+
+    <div id="viewExpediente" class="hidden">
+      <div class="grid-2">
+        <div class="card">
+          <h2>Consultar Expediente Clínico</h2>
+          <p style="font-size:0.85rem; color:var(--muted);">Busca por nombre o correo del paciente (ej. <strong>Juan Pérez</strong>):</p>
+          <div style="display:flex; gap:8px;">
+            <input type="text" id="buscarExpInput" placeholder="Nombre o correo del paciente..." />
+            <button class="btn" style="background:var(--primary); color:white;" onclick="buscarExpediente()">Buscar</button>
+          </div>
+          <div id="resultadoExp"></div>
+        </div>
+
+        <div class="card">
+          <h2>Registrar / Actualizar Expediente</h2>
+          <label>Correo del Paciente</label>
+          <input type="email" id="expEmail" placeholder="correo@paciente.com" />
+          <label>Nombre del Paciente</label>
+          <input type="text" id="expNombre" placeholder="Nombre completo" />
+          <label>Tipo de Sangre</label>
+          <input type="text" id="expSangre" placeholder="Ej. O+, A-, B+" />
+          <label>Alergias</label>
+          <input type="text" id="expAlergias" placeholder="Ej. Ninguna, Penicilina..." />
+          <label>Antecedentes Clínicos</label>
+          <textarea id="expAntecedentes" rows="2"></textarea>
+          <label>Notas de Evolución / Consulta</label>
+          <textarea id="expNotas" rows="2"></textarea>
+          <button class="btn btn-primary" onclick="guardarExpediente()">Guardar en Expediente</button>
+          <div id="expSaveMsg"></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="viewAdmin" class="hidden">
+      <div class="grid-2">
+        <div class="card">
+          <h2>Registrar Nuevo Médico</h2>
+          <label>Nombre del Profesional</label>
+          <input type="text" id="nuevoMedNombre" placeholder="Ej. Dr. Héctor Morales" />
+          <label>Especialidad</label>
+          <input type="text" id="nuevoMedEsp" placeholder="Ej. Neurología" />
+          <button class="btn btn-primary" onclick="crearMedico()">Agregar al Catálogo</button>
+          <div id="adminMedMsg"></div>
+        </div>
+        <div class="card">
+          <h2>Plantilla Médica Activa</h2>
+          <table>
+            <thead><tr><th>ID</th><th>Médico</th><th>Especialidad</th></tr></thead>
+            <tbody id="tablaMedicosAdmin"></tbody>
+          </table>
+        </div>
       </div>
     </div>
   </div>
 </div>
 
 <script>
+  let authMode = "login";
+  let token = localStorage.getItem("medisync_token");
+  let currentUser = JSON.parse(localStorage.getItem("medisync_user") || "null");
   let horaSeleccionada = null;
-  let medicosLista = [];
 
-  const fechaInput = document.getElementById("fechaInput");
-  fechaInput.valueAsDate = new Date();
+  document.getElementById("fechaInput").valueAsDate = new Date();
+
+  function switchAuthMode(mode) {
+    authMode = mode;
+    document.getElementById("regNombreGroup").classList.toggle("hidden", mode === "login");
+    document.getElementById("authSubmitBtn").textContent = mode === "login" ? "Ingresar al Sistema" : "Crear Cuenta de Paciente";
+    document.getElementById("tabLogin").style.background = mode === "login" ? "#edf5ff" : "#f4f4f4";
+    document.getElementById("tabLogin").style.color = mode === "login" ? "var(--primary)" : "#525252";
+    document.getElementById("tabReg").style.background = mode === "reg" ? "#edf5ff" : "#f4f4f4";
+    document.getElementById("tabReg").style.color = mode === "reg" ? "var(--primary)" : "#525252";
+  }
+
+  function fillDemo(email) {
+    switchAuthMode("login");
+    document.getElementById("authEmail").value = email;
+    document.getElementById("authPass").value = "1234";
+  }
+
+  async function submitAuth() {
+    const email = document.getElementById("authEmail").value.trim();
+    const password = document.getElementById("authPass").value;
+    const nombre = document.getElementById("authNombre").value.trim();
+    const msg = document.getElementById("authMsg");
+
+    const url = authMode === "login" ? "/api/auth/login" : "/api/auth/registro";
+    const body = authMode === "login" ? { email, password } : { nombre, email, password };
+
+    const res = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body)
+    });
+    const data = await res.json();
+
+    if (res.ok) {
+      token = data.access_token;
+      currentUser = data.usuario;
+      localStorage.setItem("medisync_token", token);
+      localStorage.setItem("medisync_user", JSON.stringify(currentUser));
+      iniciarApp();
+    } else {
+      msg.innerHTML = `<div class="alert alert-err">${data.detail}</div>`;
+    }
+  }
+
+  function logout() {
+    localStorage.removeItem("medisync_token");
+    localStorage.removeItem("medisync_user");
+    token = null;
+    currentUser = null;
+    document.getElementById("appScreen").classList.add("hidden");
+    document.getElementById("authScreen").classList.remove("hidden");
+  }
+
+  function authHeaders() {
+    return { "Content-Type": "application/json", "Authorization": `Bearer ${token}` };
+  }
+
+  function iniciarApp() {
+    if (!token || !currentUser) return;
+    document.getElementById("authScreen").classList.add("hidden");
+    document.getElementById("appScreen").classList.remove("hidden");
+    document.getElementById("navUserName").textContent = `${currentUser.nombre} (${currentUser.email})`;
+    document.getElementById("navUserRole").textContent = currentUser.rol;
+
+    const tabs = document.getElementById("navTabs");
+    tabs.innerHTML = "";
+
+    if (currentUser.rol === "PACIENTE") {
+      tabs.innerHTML = `
+        <button class="tab-btn active" onclick="mostrarVista('viewAgendar', this)">Agendar Cita y Notificaciones</button>
+        <button class="tab-btn" onclick="mostrarVista('viewCitas', this)">Mis Citas Agendadas</button>
+      `;
+      mostrarVista("viewAgendar", tabs.children[0]);
+      cargarEspecialidadesYMedicos();
+      cargarNotificaciones();
+    } else if (currentUser.rol === "MEDICO") {
+      tabs.innerHTML = `
+        <button class="tab-btn active" onclick="mostrarVista('viewCitas', this)">Mi Agenda Médica</button>
+        <button class="tab-btn" onclick="mostrarVista('viewExpediente', this)">Expediente Clínico Digital</button>
+      `;
+      document.getElementById("tituloTablaCitas").textContent = "Mi Agenda de Pacientes Asignados";
+      mostrarVista("viewCitas", tabs.children[0]);
+    } else if (currentUser.rol === "ADMIN") {
+      tabs.innerHTML = `
+        <button class="tab-btn active" onclick="mostrarVista('viewAdmin', this)">Gestión de Médicos</button>
+        <button class="tab-btn" onclick="mostrarVista('viewCitas', this)">Supervisión Global de Citas</button>
+        <button class="tab-btn" onclick="mostrarVista('viewExpediente', this)">Auditoría de Expedientes</button>
+      `;
+      document.getElementById("tituloTablaCitas").textContent = "Todas las Citas del Centro Médico";
+      mostrarVista("viewAdmin", tabs.children[0]);
+      cargarMedicosAdmin();
+    }
+    cargarCitas();
+  }
+
+  function mostrarVista(idVista, btn) {
+    ["viewAgendar", "viewCitas", "viewExpediente", "viewAdmin"].forEach(v => {
+      document.getElementById(v).classList.add("hidden");
+    });
+    document.getElementById(idVista).classList.remove("hidden");
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+    if (btn) btn.classList.add("active");
+  }
+
+  async function cargarEspecialidadesYMedicos() {
+    const res = await fetch("/api/medicos");
+    const medicos = await res.json();
+    const especialidades = [...new Set(medicos.map(m => m.especialidad))];
+    const espSel = document.getElementById("espSelect");
+    espSel.innerHTML = `<option value="">-- Todas las especialidades --</option>` +
+      especialidades.map(e => `<option value="${e}">${e}</option>`).join("");
+    cargarMedicos();
+  }
 
   async function cargarMedicos() {
-    const esp = document.getElementById("especialidadSelect").value;
+    const esp = document.getElementById("espSelect").value;
     const url = esp ? `/api/medicos?especialidad=${encodeURIComponent(esp)}` : "/api/medicos";
     const res = await fetch(url);
-    medicosLista = await res.json();
-    const sel = document.getElementById("medicoSelect");
-    sel.innerHTML = medicosLista.map(m => `<option value="${m.id}">${m.nombre} (${m.especialidad})</option>`).join("");
+    const medicos = await res.json();
+    document.getElementById("medSelect").innerHTML = medicos.map(m =>
+      `<option value="${m.id}">${m.nombre} (${m.especialidad})</option>`
+    ).join("");
     cargarDisponibilidad();
   }
 
   async function cargarDisponibilidad() {
     horaSeleccionada = null;
     actualizarResumen();
-    const medicoId = document.getElementById("medicoSelect").value;
-    const fecha = fechaInput.value;
-    const cont = document.getElementById("slotsContainer");
-    if (!medicoId || !fecha) return;
+    const medId = document.getElementById("medSelect").value;
+    const fecha = document.getElementById("fechaInput").value;
+    if (!medId || !fecha) return;
 
-    const res = await fetch(`/api/citas/disponibilidad?medico_id=${medicoId}&fecha=${fecha}`);
+    const res = await fetch(`/api/citas/disponibilidad?medico_id=${medId}&fecha=${fecha}`);
     const data = await res.json();
+    const cont = document.getElementById("slotsContainer");
     if (data.horarios_disponibles.length === 0) {
-      cont.innerHTML = "<em>No hay cupos disponibles para esta fecha.</em>";
+      cont.innerHTML = "<em>No quedan horarios disponibles para esta fecha.</em>";
       return;
     }
     cont.innerHTML = data.horarios_disponibles.map(h =>
@@ -150,87 +369,156 @@
   function actualizarResumen() {
     const box = document.getElementById("resumenBox");
     const btn = document.getElementById("btnConfirmar");
-    const sel = document.getElementById("medicoSelect");
-    const medicoTexto = sel.options[sel.selectedIndex]?.text || "";
-    const fecha = fechaInput.value;
+    const sel = document.getElementById("medSelect");
+    const medText = sel.options[sel.selectedIndex]?.text || "";
+    const fecha = document.getElementById("fechaInput").value;
 
-    if (horaSeleccionada && medicoTexto && fecha) {
-      box.style.display = "block";
-      box.innerHTML = `<strong>Resumen previo (TSK-05):</strong><br>Médico: ${medicoTexto}<br>Fecha: ${fecha} | Hora: ${horaSeleccionada}`;
+    if (horaSeleccionada && medText && fecha) {
+      box.classList.remove("hidden");
+      box.innerHTML = `<strong>Resumen de Reserva (TSK-05):</strong><br>Paciente: ${currentUser.nombre}<br>Médico: ${medText}<br>Fecha y Hora: ${fecha} a las ${horaSeleccionada}`;
       btn.disabled = false;
     } else {
-      box.style.display = "none";
+      box.classList.add("hidden");
       btn.disabled = true;
     }
   }
 
-  document.getElementById("btnConfirmar").addEventListener("click", async () => {
-    const msg = document.getElementById("mensajeReserva");
-    const payload = {
-      paciente_nombre: document.getElementById("pacienteNombre").value.trim(),
-      paciente_email: document.getElementById("pacienteEmail").value.trim(),
-      medico_id: parseInt(document.getElementById("medicoSelect").value),
-      fecha: fechaInput.value,
-      hora: horaSeleccionada
-    };
-
-    if (!payload.paciente_nombre || !payload.paciente_email) {
-      msg.innerHTML = `<div class="alert alert-err">Completa tu nombre y correo electrónico.</div>`;
-      return;
-    }
-
+  async function confirmarReserva() {
+    const msg = document.getElementById("reservaMsg");
     const res = await fetch("/api/citas/reservar", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload)
+      headers: authHeaders(),
+      body: JSON.stringify({
+        medico_id: parseInt(document.getElementById("medSelect").value),
+        fecha: document.getElementById("fechaInput").value,
+        hora: horaSeleccionada
+      })
     });
     const data = await res.json();
-
     if (res.status === 201) {
-      msg.innerHTML = `<div class="alert alert-ok">Cita #${data.id} confirmada (HTTP 201). Notificación enviada a ${data.paciente_email}.</div>`;
+      msg.innerHTML = `<div class="alert alert-ok">Cita #${data.id} confirmada exitosamente.</div>`;
       cargarDisponibilidad();
       cargarCitas();
+      cargarNotificaciones();
     } else {
       msg.innerHTML = `<div class="alert alert-err">${data.detail}</div>`;
     }
-  });
-
-  async function cargarCitas() {
-    const res = await fetch("/api/citas");
-    const citas = await res.json();
-    document.getElementById("tablaCitas").innerHTML = citas.map(c =>
-      `<tr><td>#${c.id}</td><td>${c.paciente_nombre}</td><td>${c.medico_nombre}</td><td>${c.fecha} ${c.hora}</td></tr>`
-    ).join("");
   }
 
-  async function consultarExpediente() {
-    const nombre = document.getElementById("buscarPaciente").value.trim();
-    const rol = document.getElementById("rolSelect").value;
-    const div = document.getElementById("resultadoExpediente");
-    if (!nombre) return;
+  async function cargarNotificaciones() {
+    const res = await fetch("/api/notificaciones", { headers: authHeaders() });
+    const list = await res.json();
+    const cont = document.getElementById("listaNotificaciones");
+    cont.innerHTML = list.length ? list.map(n =>
+      `<div class="notif-item"><strong>[${n.fecha_envio}]</strong> ${n.mensaje}</div>`
+    ).join("") : "<em>Sin notificaciones aún.</em>";
+  }
 
-    const res = await fetch(`/api/expedientes/${encodeURIComponent(nombre)}`, {
-      headers: { "X-Rol": rol }
-    });
+  async function cargarCitas() {
+    const res = await fetch("/api/citas", { headers: authHeaders() });
+    if (res.status === 401) return logout();
+    const citas = await res.json();
+    document.getElementById("tablaCitasBody").innerHTML = citas.map(c => `
+      <tr>
+        <td>#${c.id}</td>
+        <td>${c.paciente_nombre}<br><small style="color:#6f6f6f;">${c.paciente_email}</small></td>
+        <td>${c.medico_nombre}</td>
+        <td>${c.especialidad}</td>
+        <td>${c.fecha} <strong>${c.hora}</strong></td>
+        <td><span class="badge ${c.estado === 'CONFIRMADA' ? 'badge-ok' : 'badge-cancel'}">${c.estado}</span></td>
+        <td>${c.estado === 'CONFIRMADA' ? `<button class="btn btn-danger" onclick="cancelarCita(${c.id})">Cancelar</button>` : '—'}</td>
+      </tr>
+    `).join("");
+  }
+
+  async function cancelarCita(id) {
+    const res = await fetch(`/api/citas/${id}/cancelar`, { method: "PATCH", headers: authHeaders() });
+    if (res.ok) {
+      cargarCitas();
+      if (currentUser.rol === "PACIENTE") {
+        cargarDisponibilidad();
+        cargarNotificaciones();
+      }
+    }
+  }
+
+  async function buscarExpediente() {
+    const crit = document.getElementById("buscarExpInput").value.trim();
+    if (!crit) return;
+    const res = await fetch(`/api/expedientes/${encodeURIComponent(crit)}`, { headers: authHeaders() });
     const data = await res.json();
+    const div = document.getElementById("resultadoExp");
     if (res.ok) {
       div.innerHTML = `<div class="summary">
-        <strong>Paciente:</strong> ${data.paciente_nombre} (Sangre: ${data.tipo_sangre})<br>
+        <strong>Paciente:</strong> ${data.paciente_nombre} (${data.paciente_email})<br>
+        <strong>Tipo de Sangre:</strong> ${data.tipo_sangre}<br>
         <strong>Alergias:</strong> ${data.alergias}<br>
         <strong>Antecedentes:</strong> ${data.antecedentes}<br>
-        <strong>Última consulta:</strong> ${data.ultima_consulta}
+        <strong>Última evolución:</strong> ${data.notas_consulta}<br>
+        <small style="color:#525252;">Actualizado: ${data.actualizado_en}</small>
       </div>`;
+      document.getElementById("expEmail").value = data.paciente_email;
+      document.getElementById("expNombre").value = data.paciente_nombre;
+      document.getElementById("expSangre").value = data.tipo_sangre;
+      document.getElementById("expAlergias").value = data.alergias;
+      document.getElementById("expAntecedentes").value = data.antecedentes;
+      document.getElementById("expNotas").value = data.notas_consulta;
     } else {
       div.innerHTML = `<div class="alert alert-err">${data.detail}</div>`;
     }
   }
 
-  document.getElementById("especialidadSelect").addEventListener("change", cargarMedicos);
-  document.getElementById("medicoSelect").addEventListener("change", cargarDisponibilidad);
-  fechaInput.addEventListener("change", cargarDisponibilidad);
+  async function guardarExpediente() {
+    const msg = document.getElementById("expSaveMsg");
+    const payload = {
+      paciente_email: document.getElementById("expEmail").value.trim(),
+      paciente_nombre: document.getElementById("expNombre").value.trim(),
+      tipo_sangre: document.getElementById("expSangre").value.trim(),
+      alergias: document.getElementById("expAlergias").value.trim(),
+      antecedentes: document.getElementById("expAntecedentes").value.trim(),
+      notas_consulta: document.getElementById("expNotas").value.trim()
+    };
+    const res = await fetch("/api/expedientes", {
+      method: "POST", headers: authHeaders(), body: JSON.stringify(payload)
+    });
+    if (res.ok) {
+      msg.innerHTML = `<div class="alert alert-ok">Expediente clínico guardado correctamente.</div>`;
+    } else {
+      const err = await res.json();
+      msg.innerHTML = `<div class="alert alert-err">${err.detail}</div>`;
+    }
+  }
 
-  cargarMedicos();
-  cargarCitas();
+  async function cargarMedicosAdmin() {
+    const res = await fetch("/api/medicos");
+    const list = await res.json();
+    document.getElementById("tablaMedicosAdmin").innerHTML = list.map(m =>
+      `<tr><td>#${m.id}</td><td>${m.nombre}</td><td>${m.especialidad}</td></tr>`
+    ).join("");
+  }
+
+  async function crearMedico() {
+    const msg = document.getElementById("adminMedMsg");
+    const res = await fetch("/api/medicos", {
+      method: "POST",
+      headers: authHeaders(),
+      body: JSON.stringify({
+        nombre: document.getElementById("nuevoMedNombre").value.trim(),
+        especialidad: document.getElementById("nuevoMedEsp").value.trim()
+      })
+    });
+    if (res.ok) {
+      msg.innerHTML = `<div class="alert alert-ok">Médico agregado al sistema.</div>`;
+      document.getElementById("nuevoMedNombre").value = "";
+      document.getElementById("nuevoMedEsp").value = "";
+      cargarMedicosAdmin();
+    } else {
+      const err = await res.json();
+      msg.innerHTML = `<div class="alert alert-err">${err.detail}</div>`;
+    }
+  }
+
+  if (token && currentUser) iniciarApp();
 </script>
 </body>
 </html>
