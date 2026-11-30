@@ -1,4 +1,5 @@
 from typing import List, Dict, Any, Optional
+from datetime import datetime, timedelta
 from application.ports.reserva_port import ReservaPort
 from domain.models import ReservaRequest
 
@@ -11,12 +12,32 @@ class ServicioCitas:
     def obtener_medicos(self, especialidad: Optional[str] = None) -> List[Dict[str, Any]]:
         return self.reserva_port.listar_medicos(especialidad)
 
+    def _horarios_configurados(self) -> List[str]:
+        obtener_config = getattr(self.reserva_port, 'obtener_configuracion_agenda', None)
+        if not obtener_config:
+            return HORARIOS_BASE
+        config = obtener_config()
+        try:
+            inicio = datetime.strptime(config.get('hora_inicio', '08:00'), '%H:%M')
+            fin = datetime.strptime(config.get('hora_fin', '17:00'), '%H:%M')
+            duracion = int(config.get('duracion_cita_minutos', 60))
+        except (TypeError, ValueError):
+            return HORARIOS_BASE
+        if duracion < 10 or fin <= inicio:
+            return HORARIOS_BASE
+        horarios = []
+        actual = inicio
+        while actual + timedelta(minutes=duracion) <= fin:
+            horarios.append(actual.strftime('%H:%M'))
+            actual += timedelta(minutes=duracion)
+        return horarios or HORARIOS_BASE
+
     def consultar_disponibilidad(self, medico_id: int, fecha: str) -> List[str]:
         ocupados = self.reserva_port.obtener_horarios_ocupados(medico_id, fecha)
-        return [h for h in HORARIOS_BASE if h not in ocupados]
+        return [h for h in self._horarios_configurados() if h not in ocupados]
 
     def agendar_cita(self, datos: ReservaRequest) -> Dict[str, Any]:
-        if datos.hora not in HORARIOS_BASE:
+        if datos.hora not in self._horarios_configurados():
             raise ValueError("El horario seleccionado no pertenece a la jornada médica.")
 
         disponibles = self.consultar_disponibilidad(datos.medico_id, datos.fecha)
@@ -43,7 +64,7 @@ class ServicioCitas:
         return self.reserva_port.obtener_cita(cita_id)
 
     def actualizar_cita(self, cita_id: int, medico_id: int, fecha: str, hora: str) -> Dict[str, Any]:
-        if hora not in HORARIOS_BASE:
+        if hora not in self._horarios_configurados():
             raise ValueError("El horario seleccionado no pertenece a la jornada médica.")
         cita = self.reserva_port.actualizar_cita(cita_id, medico_id, fecha, hora)
         if not cita:
