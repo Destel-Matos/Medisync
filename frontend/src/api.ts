@@ -1,12 +1,18 @@
 export type Doctor = {id:number;nombre:string;especialidad:string}
 export type Appointment = {id:number;paciente_nombre:string;paciente_email:string;medico_id:number;medico_nombre:string;especialidad:string;fecha:string;hora:string;estado:string}
+export type User = {id:number;nombre:string;email:string;rol:'PACIENTE'|'MEDICO'|'ADMIN'}
+export type AuthResponse = {access_token:string;token_type:string;user:User}
 async function request<T>(path:string, init?:RequestInit):Promise<T>{
- const response=await fetch(path,{...init,headers:{'Content-Type':'application/json',...(init?.headers||{})}})
+ const token=sessionStorage.getItem('medisync_token')
+ const response=await fetch(path,{...init,headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{}),...(init?.headers||{})}})
  const body=await response.json().catch(()=>({}))
  if(!response.ok) throw new Error(body.detail||'No fue posible completar la operación.')
  return body as T
 }
 export const api={
+ login:(email:string,password:string)=>request<AuthResponse>('/api/auth/login',{method:'POST',body:JSON.stringify({email,password})}),
+ register:(nombre:string,email:string,password:string)=>request<AuthResponse>('/api/auth/register',{method:'POST',body:JSON.stringify({nombre,email,password})}),
+ me:()=>request<User>('/api/auth/me'),
  doctors:(specialty='')=>request<Doctor[]>('/api/medicos'+(specialty?'?especialidad='+encodeURIComponent(specialty):'')),
  availability:(doctorId:number,date:string)=>request<{medico_id:number;fecha:string;horarios_disponibles:string[]}>('/api/citas/disponibilidad?medico_id='+doctorId+'&fecha='+date),
  appointments:()=>request<Appointment[]>('/api/citas'),
