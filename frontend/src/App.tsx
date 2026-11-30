@@ -1,4 +1,5 @@
 import {useEffect,useMemo,useState} from 'react'
+import type {ReactNode} from 'react'
 import {Activity,Bell,CalendarDays,Check,ChevronDown,ChevronRight,Clock3,FileText,HeartPulse,LayoutDashboard,LogOut,Menu,Search,Settings,ShieldCheck,Stethoscope,Users,UserRound,Plus,ArrowUpRight,CalendarCheck,CircleHelp,X} from 'lucide-react'
 import {api,type Appointment,type Doctor} from './api'
 type Role='Paciente'|'Médico'|'Administrador'
@@ -38,5 +39,5 @@ export default function App(){
  {['Pacientes','Expedientes','Configuración'].includes(page)&&<section className="panel placeholder"><FileText/><h3>{page}</h3><p>Este módulo está contemplado en la arquitectura de MediSync. La interfaz de gestión detallada se implementará en la siguiente iteración; los servicios actuales de citas y consulta de expedientes permanecen disponibles en la API.</p><span>EN DESARROLLO</span></section>}
  <footer>© 2026 MediSync · Conectando la atención médica. <span><ShieldCheck/> Proyecto académico</span></footer></div></main></div>
 }
-function Stat({icon,label,value}:{icon:React.ReactNode;label:string;value:string|number}){return <article className="stat"><div>{icon}</div><small>{label}</small><b>{value}</b><span>Información del sistema</span></article>}
+function Stat({icon,label,value}:{icon:ReactNode;label:string;value:string|number}){return <article className="stat"><div>{icon}</div><small>{label}</small><b>{value}</b><span>Información del sistema</span></article>}
 function Appointments({items}:{items:Appointment[]}){if(!items.length)return <div className="empty"><CalendarDays/><b>No hay citas para mostrar</b><span>Las reservas aparecerán aquí.</span></div>;return <div className="table-wrap"><table><thead><tr><th>PACIENTE</th><th>ESPECIALISTA</th><th>FECHA Y HORA</th><th>ESTADO</th></tr></thead><tbody>{items.map(a=><tr key={a.id}><td><b>{a.paciente_nombre}</b><small>{a.paciente_email}</small></td><td>{a.medico_nombre}<small>{a.especialidad}</small></td><td>{a.fecha}<small>{a.hora}</small></td><td><span className="status">{a.estado}</span></td></tr>)}</tbody></table></div>}
