@@ -1,3 +1,4 @@
+from datetime import datetime, timezone
 from pathlib import Path
 import sqlite3
 from typing import Optional
@@ -12,7 +13,7 @@ from infrastructure.auth import authenticate, create_staff_user, get_current_use
 from infrastructure.auth_models import RegisterRequest, LoginRequest, StaffUserRequest
 from infrastructure.admin_models import MedicoCreate, MedicoUpdate, MedicoAccountCreate, ExpedienteUpsert, ConfiguracionUpdate
 
-app = FastAPI(title="MediSync API", version="0.4.0")
+app = FastAPI(title="MediSync API", version="0.5.0")
 BASE_DIR = Path(__file__).resolve().parent
 DB_PATH = BASE_DIR / "medisync.db"
 FRONTEND_DIST = BASE_DIR / "frontend" / "dist"
@@ -54,7 +55,15 @@ init_admin_schema()
 
 @app.get("/api/health")
 def health():
-    return {"status": "ok", "application": "MediSync API", "version": app.version}
+    medicos_activos = len(servicio.obtener_medicos())
+    return {
+        "status": "ok",
+        "application": "MediSync API",
+        "version": app.version,
+        "database": "connected",
+        "medicos_activos": medicos_activos,
+        "timestamp_utc": datetime.now(timezone.utc).isoformat(),
+    }
 
 @app.post("/api/auth/register", status_code=status.HTTP_201_CREATED)
 def auth_register(datos: RegisterRequest):

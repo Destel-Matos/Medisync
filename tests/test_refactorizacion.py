@@ -1,10 +1,16 @@
+from datetime import date
+
 import pytest
 
 from application.services.generador_horarios import (
     GeneradorHorarios,
     HORARIOS_BASE,
 )
-from domain.validators import validar_fecha_iso, validar_hora_hhmm
+from domain.validators import (
+    validar_fecha_iso,
+    validar_fecha_no_pasada,
+    validar_hora_hhmm,
+)
 from domain.models import ReservaRequest, ActualizarCitaRequest
 
 
@@ -97,3 +103,15 @@ def test_modelo_rechaza_fecha_invalida():
             fecha="fecha-invalida",
             hora="09:00",
         )
+
+
+def test_validar_fecha_no_pasada_acepta_hoy_y_futuro():
+    referencia = date(2026, 12, 11)
+    assert validar_fecha_no_pasada("2026-12-11", referencia) == "2026-12-11"
+    assert validar_fecha_no_pasada("2026-12-20", referencia) == "2026-12-20"
+
+
+def test_validar_fecha_no_pasada_rechaza_fecha_anterior():
+    referencia = date(2026, 12, 11)
+    with pytest.raises(ValueError, match="fechas pasadas"):
+        validar_fecha_no_pasada("2026-12-10", referencia)

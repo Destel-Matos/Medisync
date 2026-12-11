@@ -1,3 +1,5 @@
+from datetime import date, datetime, timedelta
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -31,9 +33,14 @@ def setup_test_db(tmp_path):
 client = TestClient(main.app)
 
 
+def _fecha_relativa(dias: int) -> str:
+    return (date.today() + timedelta(days=dias)).isoformat()
+
+
 def test_flujo_reserva_y_prevencion_duplicados():
+    fecha_futura = _fecha_relativa(7)
     resp_disp = client.get(
-        "/api/citas/disponibilidad?medico_id=1&fecha=2026-11-20"
+        f"/api/citas/disponibilidad?medico_id=1&fecha={fecha_futura}"
     )
     assert resp_disp.status_code == 200
     assert "09:00" in resp_disp.json()["horarios_disponibles"]
@@ -42,7 +49,7 @@ def test_flujo_reserva_y_prevencion_duplicados():
         "paciente_nombre": "Carlos Prueba",
         "paciente_email": "carlos@test.com",
         "medico_id": 1,
-        "fecha": "2026-11-20",
+        "fecha": fecha_futura,
         "hora": "09:00",
     }
 
@@ -52,6 +59,63 @@ def test_flujo_reserva_y_prevencion_duplicados():
 
     resp_duplicada = client.post("/api/citas/reservar", json=payload)
     assert resp_duplicada.status_code == 409
+
+
+def test_rechazar_reserva_en_fecha_pasada():
+    payload = {
+        "paciente_nombre": "Carlos Prueba",
+        "paciente_email": "carlos@test.com",
+        "medico_id": 1,
+        "fecha": _fecha_relativa(-1),
+        "hora": "09:00",
+    }
+
+    resp = client.post("/api/citas/reservar", json=payload)
+    assert resp.status_code == 409
+    assert "fechas pasadas" in resp.json()["detail"].lower()
+
+
+def test_rechazar_reprogramacion_a_fecha_pasada_y_permitir_futura():
+    fecha_inicial = _fecha_relativa(5)
+    fecha_nueva = _fecha_relativa(10)
+    payload = {
+        "paciente_nombre": "Carlos Prueba",
+        "paciente_email": "carlos@test.com",
+        "medico_id": 1,
+        "fecha": fecha_inicial,
+        "hora": "10:00",
+    }
+
+    creada = client.post("/api/citas/reservar", json=payload)
+    assert creada.status_code == 201
+    cita_id = creada.json()["id"]
+
+    resp_pasada = client.put(
+        f"/api/citas/{cita_id}",
+        json={"medico_id": 1, "fecha": _fecha_relativa(-2), "hora": "11:00"},
+    )
+    assert resp_pasada.status_code == 409
+    assert "fechas pasadas" in resp_pasada.json()["detail"].lower()
+
+    resp_futura = client.put(
+        f"/api/citas/{cita_id}",
+        json={"medico_id": 1, "fecha": fecha_nueva, "hora": "11:00"},
+    )
+    assert resp_futura.status_code == 200
+    assert resp_futura.json()["fecha"] == fecha_nueva
+    assert resp_futura.json()["hora"] == "11:00"
+
+
+def test_health_endpoint_retorna_estado_operativo():
+    resp = client.get("/api/health")
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["status"] == "ok"
+    assert body["application"] == "MediSync API"
+    assert body["version"] == "0.5.0"
+    assert body["database"] == "connected"
+    assert body["medicos_activos"] >= 1
+    datetime.fromisoformat(body["timestamp_utc"])
 
 
 def test_control_acceso_expediente_por_rol():

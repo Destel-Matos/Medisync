@@ -1,4 +1,5 @@
-from datetime import datetime
+from datetime import date, datetime
+from typing import Optional
 
 
 def validar_fecha_iso(value: str) -> str:
@@ -10,6 +11,20 @@ def validar_fecha_iso(value: str) -> str:
             "La fecha debe tener el formato YYYY-MM-DD."
         ) from exc
 
+    return value
+
+
+def validar_fecha_no_pasada(
+    value: str, fecha_referencia: Optional[date] = None
+) -> str:
+    """Valida que la fecha en formato YYYY-MM-DD no sea anterior a hoy."""
+    validar_fecha_iso(value)
+    fecha = date.fromisoformat(value)
+    hoy = fecha_referencia or date.today()
+    if fecha < hoy:
+        raise ValueError(
+            "No se pueden agendar o reprogramar citas en fechas pasadas."
+        )
     return value
 
 

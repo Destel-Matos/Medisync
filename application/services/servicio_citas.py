@@ -2,6 +2,7 @@ from typing import List, Dict, Any, Optional
 from application.ports.reserva_port import ReservaPort
 from application.services.generador_horarios import GeneradorHorarios
 from domain.models import ReservaRequest
+from domain.validators import validar_fecha_no_pasada
 
 class ServicioCitas:
     def __init__(
@@ -23,6 +24,7 @@ class ServicioCitas:
         return [h for h in self._horarios_configurados() if h not in ocupados]
 
     def agendar_cita(self, datos: ReservaRequest) -> Dict[str, Any]:
+        validar_fecha_no_pasada(datos.fecha)
         if datos.hora not in self._horarios_configurados():
             raise ValueError("El horario seleccionado no pertenece a la jornada médica.")
 
@@ -50,6 +52,7 @@ class ServicioCitas:
         return self.reserva_port.obtener_cita(cita_id)
 
     def actualizar_cita(self, cita_id: int, medico_id: int, fecha: str, hora: str) -> Dict[str, Any]:
+        validar_fecha_no_pasada(fecha)
         if hora not in self._horarios_configurados():
             raise ValueError("El horario seleccionado no pertenece a la jornada médica.")
         cita = self.reserva_port.actualizar_cita(cita_id, medico_id, fecha, hora)
