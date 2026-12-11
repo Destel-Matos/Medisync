@@ -5,18 +5,23 @@ on:
     branches:
       - main
       - feature/react-frontend-foundation
+      - "feature/**"
   pull_request:
     branches:
       - main
       - feature/react-frontend-foundation
   workflow_dispatch:
 
+concurrency:
+  group: medisync-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
 jobs:
   backend-tests:
-    name: Backend - pruebas automatizadas
+    name: Backend - validaciones y pruebas
     runs-on: ubuntu-latest
     steps:
       - name: Obtener el código
@@ -34,11 +39,61 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
-      - name: Ejecutar pruebas del backend
-        run: python -m pytest -q
+      - name: Validar sintaxis y compilación Python
+        run: python -m compileall -q application domain infrastructure main.py
+
+      - name: Ejecutar pruebas automatizadas y generar reporte JUnit
+        shell: bash
+        run: |
+          set -o pipefail
+          mkdir -p reports
+          python -m pytest -v --junitxml=reports/backend-junit.xml | tee reports/backend-pytest.log
+
+      - name: Publicar resumen de pruebas del backend
+        if: always()
+        run: |
+          python - <<'PY'
+          import os, xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          summary_path = Path(os.environ["GITHUB_STEP_SUMMARY"])
+          xml_path = Path("reports/backend-junit.xml")
+          lines = ["## Validación Backend (Python / FastAPI / pytest)", ""]
+          if xml_path.exists():
+              root = ET.parse(xml_path).getroot()
+              suite = root.find("testsuite") if root.tag == "testsuites" else root
+              total = int(suite.attrib.get("tests", 0))
+              failures = int(suite.attrib.get("failures", 0))
+              errors = int(suite.attrib.get("errors", 0))
+              skipped = int(suite.attrib.get("skipped", 0))
+              passed = total - failures - errors - skipped
+              elapsed = suite.attrib.get("time", "0")
+              lines.extend([
+                  "| Métrica | Resultado |",
+                  "| --- | --- |",
+                  f"| Pruebas ejecutadas | {total} |",
+                  f"| Exitosas | {passed} |",
+                  f"| Fallidas | {failures} |",
+                  f"| Errores | {errors} |",
+                  f"| Omitidas | {skipped} |",
+                  f"| Tiempo total | {elapsed} s |",
+              ])
+          else:
+              lines.append("No se generó el archivo `reports/backend-junit.xml`.")
+          with summary_path.open("a", encoding="utf-8") as fh:
+              fh.write("\n".join(lines) + "\n")
+          PY
+
+      - name: Subir reporte de pruebas del backend
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: backend-test-reports
+          path: reports/
+          retention-days: 14
 
   frontend-build:
-    name: Frontend - compilación de producción
+    name: Frontend - verificación de tipos y compilación
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -57,5 +112,65 @@ jobs:
       - name: Instalar dependencias
         run: npm ci
 
-      - name: Compilar frontend
+      - name: Compilar frontend (TypeScript + Vite)
         run: npm run build
+
+      - name: Publicar resumen de artefactos del frontend
+        if: success()
+        run: |
+          {
+            echo "## Validación Frontend (React / TypeScript / Vite)"
+            echo ""
+            echo "| Archivo generado | Tamaño |"
+            echo "| --- | --- |"
+            find dist -type f | sort | while read -r file; do
+              size=$(du -h "$file" | cut -f1)
+              echo "| \`$file\` | $size |"
+            done
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Subir compilación de producción del frontend
+        if: success()
+        uses: actions/upload-artifact@v7
+        with:
+          name: frontend-dist-bundle
+          path: frontend/dist/
+          retention-days: 14
+
+  ci-summary:
+    name: Resultados - consolidación de integración continua
+    runs-on: ubuntu-latest
+    needs:
+      - backend-tests
+      - frontend-build
+    if: always()
+    steps:
+      - name: Descargar reportes del backend
+        uses: actions/download-artifact@v8
+        with:
+          name: backend-test-reports
+          path: reports/
+        continue-on-error: true
+
+      - name: Consolidar informe final de calidad
+        env:
+          BACKEND_RESULT: ${{ needs.backend-tests.result }}
+          FRONTEND_RESULT: ${{ needs.frontend-build.result }}
+        run: |
+          {
+            echo "# Informe de Integración Continua — MediSync"
+            echo ""
+            echo "- **Evento disparador:** \`${{ github.event_name }}\`"
+            echo "- **Rama / Referencia:** \`${{ github.ref_name }}\`"
+            echo "- **Commit:** \`${{ github.sha }}\`"
+            echo ""
+            echo "| Etapa | Estado |"
+            echo "| --- | --- |"
+            echo "| Backend - validaciones y pruebas | \`$BACKEND_RESULT\` |"
+            echo "| Frontend - verificación de tipos y compilación | \`$FRONTEND_RESULT\` |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          if [ "$BACKEND_RESULT" != "success" ] || [ "$FRONTEND_RESULT" != "success" ]; then
+            echo "La integración continua falló en una o más etapas."
+            exit 1
+          fi
